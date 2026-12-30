@@ -1,4 +1,4 @@
-// The shapes of the server's answers (docs/openapi.yaml).
+// The shapes of the server's answers.
 export type Region = 'eu' | 'ru';
 
 export interface FileTrack {

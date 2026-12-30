@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["NearbyModule"] },
+  "android": { "modules": ["com.we1bschatten.nearby.NearbyModule"] }
+}

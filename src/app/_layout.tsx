@@ -49,7 +49,7 @@ function Body() {
 export default function Root() {
   const [fonts, failed] = useFonts({ Onest_400Regular, Onest_500Medium, Onest_700Bold, Onest_800ExtraBold });
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') app.awake(); });
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') app.awake(); else app.tuneAir(); });
     const online = () => app.awake();
     if (Platform.OS === 'web') window.addEventListener('online', online);
     return () => {

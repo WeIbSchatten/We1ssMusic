@@ -262,6 +262,21 @@ export function NowPlaying() {
   );
 }
 
+/** "A Circle is near": the way in for a passenger who has just opened the app. */
+export function NearbyCircle() {
+  const app = useApp();
+  const { c, radius } = useLook();
+  const { near } = app;
+  if (!near) return null;
+  return (
+    <View role="alert" style={{ margin: 8, padding: 14, gap: 10, borderRadius: radius, backgroundColor: c.elevated, borderWidth: 1, borderColor: c.accent, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+      <T kind="strong" style={{ flex: 1, minWidth: 160 }}>{app.t('nearbyCircle', { name: near.host })}</T>
+      <Button kind="main" label={app.t('enter')} onPress={() => void app.act(async () => { await app.joinCircle(near.code); router.push('/circle'); })} />
+      <IconButton name="close" label={app.t('close')} onPress={() => app.dismissNear()} />
+    </View>
+  );
+}
+
 export function CircleRequests() {
   const app = useApp();
   const { c, radius } = useLook();

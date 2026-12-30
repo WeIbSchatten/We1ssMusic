@@ -1,4 +1,5 @@
-import { Platform } from 'react-native';
+import { nearby } from 'nearby';
+import { AppState, Platform } from 'react-native';
 
 import { Api, ApiError } from '@/data/api';
 import { openDb } from '@/data/db';
@@ -52,6 +53,12 @@ class App {
   drift: (DriftSettings & { on: boolean }) | null = null;
   /** Why the wave chose a track, by ref. */
   reasons = new Map<string, Pick['reason']>();
+
+  /** Whether this phone looks for Circles by Bluetooth, and what it has found. */
+  nearbyOn = false;
+  near: { code: string; host: string } | null = null;
+  private refused = new Set<string>(); // Circles the person has declined
+  private air = '';
 
   /** A Circle of someone else, while this person is a guest in it. */
   guest: { live: Live; player: Controller; code: string } | null = null;
@@ -111,6 +118,7 @@ class App {
     this.db = await openDb();
     const session = await this.api.restore().catch(() => null);
     this.api.onSignedOut = () => void this.leave(false);
+    nearby.onFound(this.heard);
     if (session) await this.begin(session);
     else this.phase = 'out';
     this.tell();
@@ -151,13 +159,18 @@ class App {
     this.live.onRev = (rev) => {
       if (rev > this.library.rev) void this.sync();
     };
-    this.live.onState = this.tell;
+    this.live.onState = () => {
+      this.tuneAir();
+      this.tell();
+    };
     this.live.onOnline = (on) => {
       if (on) void this.sync();
       this.tell();
     };
     this.player = this.makePlayer(this.live, () => session.device_id);
     this.phase = 'in';
+    this.nearbyOn = nearby.available && !!saved.get('nearby');
+    this.tuneAir();
     this.live.open();
     void this.sync();
     void this.refreshMe();
@@ -232,9 +245,47 @@ class App {
     this.tell();
   }
 
+  // Bluetooth: the host tells the code of the Circle, everybody else listens while the app is open.
+  async setNearby(on: boolean): Promise<void> {
+    if (on && !(await nearby.allow())) {
+      this.say(this.t('nearbyNo'), true);
+      return;
+    }
+    this.nearbyOn = on;
+    this.near = null;
+    await this.db.write([{ table: 'meta', id: 'nearby', value: on || null }]);
+    this.tuneAir();
+    this.tell();
+  }
+  tuneAir(): void {
+    if (!nearby.available) return;
+    const on = this.phase === 'in' && this.nearbyOn;
+    const code = on ? this.live.circle?.code : undefined;
+    const next = code ?? (on && !this.guest && AppState.currentState === 'active' ? 'listen' : '');
+    if (next === this.air) return;
+    this.air = next;
+    nearby.advertise(code ?? null);
+    nearby.scan(next === 'listen');
+    if (next !== 'listen') this.near = null;
+  }
+  private heard = (code: string): void => {
+    if (!/^[ER][0-9A-Z]{6}$/.test(code) || this.air !== 'listen' || this.refused.has(code) || this.near?.code === code) return;
+    void new Api(SERVERS[regionOfCode(code)], keys).raw<{ host: string }>('GET', `/v1/circles/${code}`).then(({ host }) => {
+      if (this.air !== 'listen') return;
+      this.near = { code, host };
+      this.tell();
+    }, () => {});
+  };
+  dismissNear(): void {
+    if (this.near) this.refused.add(this.near.code);
+    this.near = null;
+    this.tell();
+  }
+
   /** The app came to the front. */
   awake(): void {
     if (this.phase !== 'in') return;
+    this.tuneAir();
     this.live.hurry();
     this.guest?.live.hurry();
     void this.sync();
@@ -243,6 +294,8 @@ class App {
   async leave(tellServer = true): Promise<void> {
     if (this.phase !== 'in') return;
     this.phase = 'out';
+    this.nearbyOn = false;
+    this.tuneAir();
     if (this.timer) clearInterval(this.timer);
     this.leaveCircle(false);
     this.live.close();
@@ -466,6 +519,8 @@ class App {
     // In a remote Circle this device sounds too: an empty device id is the sign the server leaves for guests.
     const player = this.makePlayer(live, () => (live.circle?.remote ? '' : 'guest'));
     this.guest = { live, player, code };
+    this.near = null;
+    this.tuneAir();
     live.open();
     this.tell();
   }
@@ -475,6 +530,7 @@ class App {
     this.guest.player.suspend();
     this.guest = null;
     this.player.resume();
+    this.tuneAir();
     this.tell();
   }
 }

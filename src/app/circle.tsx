@@ -1,5 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams } from 'expo-router';
+import { nearby } from 'nearby';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
@@ -17,6 +18,11 @@ import { useApp } from '@/services/hooks';
 const address = (code: string) => `${SITE}/circle?code=${code}`;
 const pretty = (code: string) => `${code.slice(0, 4)} ${code.slice(4)}`;
 const rulesOf = (c: Circle): CircleRules => ({ remote: c.remote, open_library: c.open_library, skip: c.skip, reorder: c.reorder, volume: c.volume, auto_accept: c.auto_accept });
+
+function Nearby() {
+  const app = useApp();
+  return nearby.available ? <Toggle label={app.t('nearbyFind')} hint={app.t('nearbyHint')} value={app.nearbyOn} onChange={(on) => void app.act(() => app.setNearby(on))} /> : null;
+}
 
 function Members({ circle, onRemove }: { circle: Circle; onRemove?: (id: string) => void }) {
   const app = useApp();
@@ -55,6 +61,7 @@ function Host({ circle }: { circle: Circle }) {
         <T kind="small" color="muted">{app.t(circle.remote ? 'remoteHint' : 'nearHint')}</T>
         <View>
           {circle.remote ? null : <Toggle label={app.t('openLibrary')} value={circle.open_library} onChange={(v) => set({ open_library: v })} />}
+          <Nearby />
           <Toggle label={app.t('guestSkip')} value={circle.skip} onChange={(v) => set({ skip: v })} />
           <Toggle label={app.t('guestReorder')} value={circle.reorder} onChange={(v) => set({ reorder: v })} />
           <Toggle label={app.t('guestVolume')} value={circle.volume} onChange={(v) => set({ volume: v })} />
@@ -124,6 +131,7 @@ export default function CircleScreen() {
           {Platform.OS === 'web' ? null : <Button icon="scan" label={app.t('scan')} onPress={() => void (permission?.granted ? Promise.resolve(permission) : ask()).then((p) => p.granted && setScan(true))} />}
         </View>
       </View>
+      <View style={{ maxWidth: 520 }}><Nearby /></View>
       <Sheet open={scan} title={app.t('scan')} onClose={() => setScan(false)}>
         <CameraView style={{ height: 320, borderRadius: radius, overflow: 'hidden' }} barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
           onBarcodeScanned={({ data }) => {

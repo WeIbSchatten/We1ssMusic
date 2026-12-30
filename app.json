@@ -21,6 +21,11 @@
         "CFBundleLocalizations": [
           "ru",
           "en"
+        ],
+        "NSBluetoothAlwaysUsageDescription": "We1ssMusic uses Bluetooth to find a friend's Circle nearby.",
+        "UIBackgroundModes": [
+          "audio",
+          "bluetooth-peripheral"
         ]
       },
       "usesAppleSignIn": true

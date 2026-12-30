@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cover } from '@/components/Cover';
 import { Icon, type IconName, Mark } from '@/components/icons';
 import { useLook, useWide } from '@/components/look';
-import { CircleRequests, MiniPlayer, PlayerBar, QueueList } from '@/components/Player';
+import { CircleRequests, MiniPlayer, NearbyCircle, PlayerBar, QueueList } from '@/components/Player';
 import { IconButton, T } from '@/components/ui';
 import type { Key } from '@/lib/i18n';
 import { useApp } from '@/services/hooks';
@@ -86,6 +86,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return (
       <View style={{ flex: 1, backgroundColor: c.background }}>
         <View role="main" style={{ flex: 1 }}>{children}</View>
+        <NearbyCircle />
         <CircleRequests />
         <MiniPlayer />
         <Tabs />
