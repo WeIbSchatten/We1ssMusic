@@ -57,7 +57,16 @@ impl Feed {
 
     /// A view for the output. After the device has changed a new one goes on from the same place.
     pub fn source(&self) -> FeedSource {
-        FeedSource { shared: self.shared.clone(), chunks: self.chunks.clone(), channels: self.channels, rate: self.rate, gain: self.gain, samples: Vec::new().into_iter(), silence: 0, count: 0 }
+        FeedSource {
+            shared: self.shared.clone(),
+            chunks: self.chunks.clone(),
+            channels: self.channels,
+            rate: self.rate,
+            gain: self.gain,
+            samples: Vec::new().into_iter(),
+            silence: 0,
+            count: 0,
+        }
     }
     pub fn seek(&self, ms: u64) {
         let epoch = self.shared.epoch.load(Ordering::Acquire) + 1;
@@ -244,10 +253,18 @@ mod tests {
         }
     }
     impl Source for Ruler {
-        fn current_span_len(&self) -> Option<usize> { None }
-        fn channels(&self) -> ChannelCount { NonZero::new(2).unwrap() }
-        fn sample_rate(&self) -> SampleRate { NonZero::new(RATE).unwrap() }
-        fn total_duration(&self) -> Option<Duration> { None }
+        fn current_span_len(&self) -> Option<usize> {
+            None
+        }
+        fn channels(&self) -> ChannelCount {
+            NonZero::new(2).unwrap()
+        }
+        fn sample_rate(&self) -> SampleRate {
+            NonZero::new(RATE).unwrap()
+        }
+        fn total_duration(&self) -> Option<Duration> {
+            None
+        }
         fn try_seek(&mut self, to: Duration) -> Result<(), rodio::source::SeekError> {
             self.at = (to.as_secs_f64() * f64::from(RATE)).round() as usize * 2;
             Ok(())

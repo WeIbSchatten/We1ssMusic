@@ -22,7 +22,8 @@
           "ru",
           "en"
         ]
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.we1bschatten.we1ssmusic",
@@ -36,6 +37,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-apple-authentication",
       "expo-sqlite",
       "expo-secure-store",
       [

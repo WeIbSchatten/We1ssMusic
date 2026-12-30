@@ -25,7 +25,10 @@ impl Folder {
     }
     /// The page gives only names, never paths: nothing outside the folder can be read or removed.
     fn at(&self, name: &str) -> Result<PathBuf, String> {
-        let plain = !name.is_empty() && name.len() < 120 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') && !name.starts_with('.');
+        let plain = !name.is_empty()
+            && name.len() < 120
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+            && !name.starts_with('.');
         if plain { Ok(self.dir.join(name)) } else { Err("bad name".into()) }
     }
 }

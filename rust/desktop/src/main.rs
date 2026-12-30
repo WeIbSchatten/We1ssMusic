@@ -178,9 +178,20 @@ fn main() {
     let built = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|handle, _, _| show(handle)))
         .invoke_handler(tauri::generate_handler![
-            audio_load, audio_prepare, audio_play, audio_pause, audio_seek, audio_volume, audio_stop, open_url,
-            secrets::secret_load, secrets::secret_save,
-            files::file_download, files::file_local, files::file_remove, files::file_clear,
+            audio_load,
+            audio_prepare,
+            audio_play,
+            audio_pause,
+            audio_seek,
+            audio_volume,
+            audio_stop,
+            open_url,
+            secrets::secret_load,
+            secrets::secret_save,
+            files::file_download,
+            files::file_local,
+            files::file_remove,
+            files::file_clear,
         ])
         .setup(|app| setup(app.handle()))
         .build(tauri::generate_context!());

@@ -5,7 +5,10 @@ mod feed;
 mod open;
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::Duration;
 
 use rodio::cpal::traits::{DeviceTrait, HostTrait};
@@ -156,7 +159,22 @@ struct Deck<T> {
 
 impl<T: Fn(Event)> Deck<T> {
     fn new(tell: T, runtime: tokio::runtime::Handle, back: Sender<Order>) -> Self {
-        Self { tell, runtime, back, output: None, now: None, next: None, wanted_now: 0, wanted_next: 0, counter: 0, start_ms: 0, playing: false, volume: 1.0, ticks: 0, stuck: None }
+        Self {
+            tell,
+            runtime,
+            back,
+            output: None,
+            now: None,
+            next: None,
+            wanted_now: 0,
+            wanted_next: 0,
+            counter: 0,
+            start_ms: 0,
+            playing: false,
+            volume: 1.0,
+            ticks: 0,
+            stuck: None,
+        }
     }
 
     fn run(mut self, inbox: &Receiver<Order>) {
@@ -300,7 +318,12 @@ impl<T: Fn(Event)> Deck<T> {
     fn report(&self) {
         if let Some(now) = &self.now {
             let buffering = self.playing && (self.output.is_none() || now.feed.starving());
-            (self.tell)(Event::Status { qid: now.source.qid.clone(), position_ms: now.feed.position_ms(), playing: self.playing, buffering });
+            (self.tell)(Event::Status {
+                qid: now.source.qid.clone(),
+                position_ms: now.feed.position_ms(),
+                playing: self.playing,
+                buffering,
+            });
         }
     }
 

@@ -1,7 +1,19 @@
 /// The window may call these and nothing else.
 const COMMANDS: &[&str] = &[
-    "audio_load", "audio_prepare", "audio_play", "audio_pause", "audio_seek", "audio_volume", "audio_stop",
-    "secret_load", "secret_save", "file_download", "file_local", "file_remove", "file_clear", "open_url",
+    "audio_load",
+    "audio_prepare",
+    "audio_play",
+    "audio_pause",
+    "audio_seek",
+    "audio_volume",
+    "audio_stop",
+    "secret_load",
+    "secret_save",
+    "file_download",
+    "file_local",
+    "file_remove",
+    "file_clear",
+    "open_url",
 ];
 
 fn main() {

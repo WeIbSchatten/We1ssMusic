@@ -29,7 +29,13 @@ pub async fn open(source: &Source) -> Result<Feed, String> {
 }
 
 /// Reading the head of a file may wait for the network, so it happens away from the async threads.
-async fn ready<R: Read + Seek + Send + Sync + 'static>(reader: R, length: Option<u64>, hint: Option<&'static str>, trim: Trim, gain: f32) -> Result<Feed, String> {
+async fn ready<R: Read + Seek + Send + Sync + 'static>(
+    reader: R,
+    length: Option<u64>,
+    hint: Option<&'static str>,
+    trim: Trim,
+    gain: f32,
+) -> Result<Feed, String> {
     let work = move || {
         let mut builder = Decoder::builder().with_data(reader).with_gapless(true).with_seekable(length.is_some());
         if let Some(length) = length {
@@ -79,7 +85,16 @@ mod tests {
     use std::time::{Duration, Instant};
 
     fn source(url: &str, duration_ms: u64) -> Source {
-        Source { qid: "q".into(), url: url.into(), gain_db: 0.0, duration_ms, title: String::new(), artist: String::new(), album: String::new(), artwork: None }
+        Source {
+            qid: "q".into(),
+            url: url.into(),
+            gain_db: 0.0,
+            duration_ms,
+            title: String::new(),
+            artist: String::new(),
+            album: String::new(),
+            artwork: None,
+        }
     }
 
     /// The fixture is made as the server makes files: one second of a steady tone, AAC.
