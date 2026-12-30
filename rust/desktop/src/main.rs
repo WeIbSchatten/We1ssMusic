@@ -56,6 +56,24 @@ fn audio_stop(engine: State<'_, Engine>, handle: AppHandle) {
     media::stopped(&handle);
 }
 
+/// Set for a test run: the page and the steps of the start are written to the log.
+fn tracing() -> bool {
+    std::env::var_os("WE1SSMUSIC_TRACE").is_some()
+}
+
+fn step(name: &str) {
+    if tracing() {
+        eprintln!("start: {name}");
+    }
+}
+
+#[tauri::command]
+fn trace(text: &str) {
+    if tracing() {
+        eprintln!("page: {text}");
+    }
+}
+
 /// Opens a page of a source in the browser. Only web addresses: anything else could start a program.
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
@@ -97,7 +115,9 @@ fn setup(handle: &AppHandle) -> Result<(), Box<dyn Error>> {
     handle.manage(files::Folder::new(dir.join("music"))?);
     handle.manage(secrets::Place(dir.join("session")));
     let window = open_window(handle, &dir)?;
+    step("window");
     media::start(&window);
+    step("media keys");
     let teller = handle.clone();
     let engine = tauri::async_runtime::block_on(async move {
         Engine::new(move |event: Event| {
@@ -106,7 +126,9 @@ fn setup(handle: &AppHandle) -> Result<(), Box<dyn Error>> {
         })
     })?;
     handle.manage(engine);
+    step("sound");
     let in_tray = tray(handle).is_ok();
+    step(if in_tray { "tray" } else { "no tray" });
     // The close button leaves the music playing in the tray. Without a tray nothing could bring the window back.
     let hidden = window.clone();
     window.on_window_event(move |event| {
@@ -121,7 +143,9 @@ fn setup(handle: &AppHandle) -> Result<(), Box<dyn Error>> {
 }
 
 fn open_window(handle: &AppHandle, dir: &std::path::Path) -> Result<tauri::WebviewWindow, Box<dyn Error>> {
+    let script = if tracing() { include_str!("trace.js") } else { "" };
     let window = WebviewWindowBuilder::new(handle, LABEL, WebviewUrl::default())
+        .initialization_script(script)
         .title("We1ssMusic")
         .inner_size(1280.0, 820.0)
         .min_inner_size(380.0, 600.0)
@@ -186,6 +210,7 @@ fn main() {
             audio_volume,
             audio_stop,
             open_url,
+            trace,
             secrets::secret_load,
             secrets::secret_save,
             files::file_download,

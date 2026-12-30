@@ -161,7 +161,7 @@ jobs:
           echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
       - name: Install libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libasound2-dev xvfb imagemagick
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libasound2-dev xvfb imagemagick dbus-x11 gnome-keyring
       - run: npm ci
       - run: scripts/stamp-version.sh "$RELEASE"
       - run: npm run desktop:web
@@ -179,14 +179,7 @@ jobs:
           ls -l dist
       - name: Open it on a virtual screen
         if: runner.os == 'Linux'
-        run: |
-          mkdir -p screen
-          WE1SSMUSIC_DATA="$RUNNER_TEMP/data" xvfb-run -s "-screen 0 1280x820x24" bash -c '
-            dist/we1ssmusic-*-linux-x64 > app.log 2>&1 & pid=$!
-            sleep 15
-            import -window root screen/linux.png 2> /dev/null || true
-            kill -0 $pid' || { cat app.log; exit 1; }
-          cat app.log
+        run: scripts/smoke-linux.sh dist/we1ssmusic-*-linux-x64
       - name: Build for Windows
         if: runner.os == 'Windows'
         working-directory: rust

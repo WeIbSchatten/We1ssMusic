@@ -22,6 +22,7 @@
     "allow-file-local",
     "allow-file-remove",
     "allow-file-clear",
-    "allow-open-url"
+    "allow-open-url",
+    "allow-trace"
   ]
 }
