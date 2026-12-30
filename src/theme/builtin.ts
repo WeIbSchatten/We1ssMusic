@@ -5,11 +5,11 @@ import type { Base, ColorName, Theme } from '@/theme/schema';
 export const BUILTIN: Record<Base, Theme> = {
   dark: {
     v: 1, name: 'Dark', base: 'dark', radius: 14,
-    colors: { background: '#070b14', surface: '#0f1626', elevated: '#18223a', text: '#f3f6fc', muted: '#93a1bd', accent: '#3d7eff', accent2: '#ffffff' },
+    colors: { background: '#070b14', surface: '#0f1626', elevated: '#18223a', text: '#f3f6fc', muted: '#93a1bd', accent: '#2f6bff', accent2: '#ffffff' },
   },
   amoled: {
     v: 1, name: 'AMOLED', base: 'amoled', radius: 14,
-    colors: { background: '#000000', surface: '#0a0e17', elevated: '#131a29', text: '#f5f8ff', muted: '#8f9db9', accent: '#4a88ff', accent2: '#ffffff' },
+    colors: { background: '#000000', surface: '#0a0e17', elevated: '#131a29', text: '#f5f8ff', muted: '#8f9db9', accent: '#2f6bff', accent2: '#ffffff' },
   },
   light: {
     v: 1, name: 'Light', base: 'light', radius: 14,

@@ -6,15 +6,18 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useLook } from '@/components/look';
 import { hash } from '@/lib/format';
 import { useApp } from '@/services/hooks';
-import { mix } from '@/theme/color';
+import { fromHsl, mix, toHsl } from '@/theme/color';
 
 /** A picture of waves for music without a cover: its own for every album, in the colours of the theme. */
 export function Drawn({ seed, size }: { seed: string; size: number }) {
   const { c } = useLook();
   const h = hash(seed);
   const pick = (shift: number, n: number) => (h >>> shift) % n;
-  const ground = mix(c.accent, c.background, 0.55 + pick(0, 30) / 100);
-  const wave = mix(c.accent, c.accent2, pick(5, 60) / 100);
+  // The accent turned a little to either side: different, but of one family.
+  const [hue, sat, light] = toHsl(c.accent);
+  const tone = fromHsl((hue + pick(17, 90) - 45 + 360) % 360, sat, light);
+  const ground = mix(tone, c.background, 0.35 + pick(0, 45) / 100);
+  const wave = mix(tone, c.accent2, pick(5, 60) / 100);
   const lines = [0, 1, 2].map((i) => {
     const y = 34 + i * 18 + pick(3 * i, 8);
     const a = 6 + pick(4 + 3 * i, 14);
@@ -36,7 +39,8 @@ export function Cover({ refs, seed, size, round }: { refs?: string; seed: string
   const [broken, setBroken] = useState('');
   return (
     <View aria-hidden style={{ width: size, height: size, borderRadius: round ? size / 2 : Math.min(radius, size / 5), overflow: 'hidden' }}>
-      {url && url !== broken ? <Image source={{ uri: url }} style={{ width: size, height: size }} contentFit="cover" transition={150} onError={() => setBroken(url)} /> : <Drawn seed={seed} size={size} />}
+      <Drawn seed={seed} size={size} />
+      {url && url !== broken ? <Image source={{ uri: url }} style={{ position: 'absolute', width: size, height: size }} contentFit="cover" transition={150} onError={() => setBroken(url)} /> : null}
     </View>
   );
 }

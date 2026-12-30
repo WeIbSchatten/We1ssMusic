@@ -58,7 +58,11 @@ function setup(me = 'phone') {
     live.playback = { ...live.playback, version: live.playback.version + 1, ...patch };
     live.onState();
   };
-  return { c, engine, live, time, sent, plays, failed, missing, settle, listen, server };
+  const connect = () => {
+    live.online = true;
+    server({});
+  };
+  return { c, engine, live, time, sent, plays, failed, missing, settle, listen, server, connect };
 }
 
 const queue = (...refs: string[]) => refs.map((ref, order) => ({ qid: `s${order}`, ref, order }));
@@ -89,7 +93,7 @@ test('plays offline from track to track without the server', async () => {
 
 test('is a remote control while another device sounds, and takes the sound over in the same place', async () => {
   const t = setup();
-  t.live.online = true;
+  t.connect();
   t.server({ queue: queue('a', 'b'), current: 's0', playing: true, device_id: 'pc', at: new Date(T).toISOString(), moved: 1 });
   await t.settle();
   expect(t.engine.source).toBeNull();
@@ -107,7 +111,7 @@ test('is a remote control while another device sounds, and takes the sound over 
 
 test('obeys presses from other devices and reports where it is', async () => {
   const t = setup();
-  t.live.online = true;
+  t.connect();
   t.server({ queue: queue('a', 'b'), current: 's0', playing: true, device_id: 'phone', at: new Date(T).toISOString(), moved: 1 });
   await t.settle();
   t.listen(21_000);
@@ -135,7 +139,7 @@ test('music that began offline is offered to the server', async () => {
 
 test('losing the connection does not stop the music', async () => {
   const t = setup();
-  t.live.online = true;
+  t.connect();
   t.server({ queue: queue('a', 'b'), current: 's0', playing: true, device_id: 'phone', at: new Date(T).toISOString(), moved: 1 });
   await t.settle();
   t.listen(5000);
@@ -185,7 +189,7 @@ test('the local rules behave as the server does', () => {
 
 test('a suspended player leaves the engine alone and comes back where it should be', async () => {
   const t = setup();
-  t.live.online = true;
+  t.connect();
   t.server({ queue: queue('a', 'b'), current: 's0', playing: true, device_id: 'phone', at: new Date(T).toISOString(), moved: 1 });
   await t.settle();
   t.c.suspend();
@@ -198,4 +202,13 @@ test('a suspended player leaves the engine alone and comes back where it should 
   await t.settle();
   expect(t.engine).toMatchObject({ playing: true, position: 30_000 });
   expect(t.engine.source?.ref).toBe('b');
+});
+
+test('opening the app does not start the music by itself', async () => {
+  const t = setup();
+  t.live.online = true;
+  t.server({ queue: queue('a', 'b'), current: 's0', playing: true, device_id: 'phone', at: new Date(T).toISOString(), moved: 1 });
+  await t.settle();
+  expect(t.engine.source).toBeNull();
+  expect(t.sent).toEqual([{ op: 'pause' }]);
 });

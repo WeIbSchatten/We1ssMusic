@@ -32,9 +32,9 @@ export function alpha(hex: string, opacity: number): string {
   return `rgba(${toRgb(hex).join(', ')}, ${opacity})`;
 }
 
-/** Black or white, whichever reads better on the colour. */
+/** White where it can be read, otherwise near black. */
 export function on(hex: string): string {
-  return contrast(hex, '#ffffff') >= contrast(hex, '#05080f') ? '#ffffff' : '#05080f';
+  return contrast(hex, '#ffffff') >= 4.5 || contrast(hex, '#ffffff') >= contrast(hex, '#05080f') ? '#ffffff' : '#05080f';
 }
 
 /** Moves a colour towards black or white until it can be read on the background. */

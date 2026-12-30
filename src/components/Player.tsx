@@ -35,9 +35,9 @@ function Progress({ times = true }: { times?: boolean }) {
   const at = Math.min(app.shown.position(), length || Infinity);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%' }}>
-      {times ? <T kind="small" color="muted" style={{ width: 44, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{current ? time(at) : ''}</T> : null}
+      {times ? <T kind="small" color="muted" lines={1} style={{ minWidth: 44, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{current ? time(at) : ''}</T> : null}
       <Slider label={app.t('play')} value={current ? at : 0} max={length || 1} step={5000} live={false} onChange={(v) => app.press({ op: 'seek', position_ms: Math.round(v) })} />
-      {times ? <T kind="small" color="muted" style={{ width: 44, fontVariant: ['tabular-nums'] }}>{length ? time(length) : ''}</T> : null}
+      {times ? <T kind="small" color="muted" lines={1} style={{ minWidth: 44, fontVariant: ['tabular-nums'] }}>{length ? time(length) : ''}</T> : null}
     </View>
   );
 }

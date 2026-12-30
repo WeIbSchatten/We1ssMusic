@@ -115,7 +115,7 @@ export default function CircleScreen() {
     <Page title={app.t('circle')}>
       <T color="muted">{app.t('circleHint')}</T>
       <View style={[box, { maxWidth: 520 }]}>
-        <Button kind="main" icon="people" disabled={!app.live.online} label={app.t('circleStart')} onPress={() => void app.act(() => app.live.host({ op: 'start', open_library: true }))} />
+        <Button kind="main" icon="people" disabled={!app.live.online} label={app.t('circleStart')} onPress={() => void app.act(() => app.live.host({ op: 'start' }))} />
       </View>
       <View style={[box, { maxWidth: 520 }]}>
         <Field label={app.t('circleCode')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={9} placeholder="E234 567" onSubmitEditing={() => join(code)} />

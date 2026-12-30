@@ -37,6 +37,7 @@ export class Controller {
   private failures = 0;
 
   private suspended = false;
+  private fresh = true; // nothing has been heard from the server since the app started
 
   constructor(private engine: Engine, private live: Live, private host: Host, private clock: () => number = Date.now) {
     this.resume();
@@ -86,6 +87,7 @@ export class Controller {
       await this.live.command(c);
       return;
     }
+    this.fresh = false;
     const before = this.state;
     this.state = applyLocal(this.state, c, this.now(), this.host.newId);
     if (this.state !== before && this.state.playing) this.offlineStarted = true;
@@ -96,6 +98,12 @@ export class Controller {
   private adopt(): void {
     const before = this.state;
     this.state = this.live.playback;
+    // The app was closed while it played. Opening it again must not start the music by itself.
+    if (this.fresh && this.state.playing && this.here && !this.loaded) {
+      this.state = { ...this.state, playing: false };
+      this.live.command({ op: 'pause' }).catch(() => {});
+    }
+    this.fresh = false;
     this.follow(this.state.moved > before.moved || this.state.device_id !== before.device_id);
     this.onChange();
   }
