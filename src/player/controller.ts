@@ -36,8 +36,10 @@ export class Controller {
   private offlineStarted = false;
   private failures = 0;
 
+  private suspended = false;
+
   constructor(private engine: Engine, private live: Live, private host: Host, private clock: () => number = Date.now) {
-    engine.listen((e) => this.heard(e));
+    this.resume();
     const [state, online] = [live.onState, live.onOnline];
     live.onState = () => {
       state();
@@ -48,6 +50,20 @@ export class Controller {
       if (on) this.cameBack();
       else this.wentOffline();
     };
+  }
+
+  /** Gives the engine up to another controller: a Circle takes the place of the person's own music. */
+  suspend(): void {
+    this.finishTrack(false);
+    this.suspended = true;
+    this.engine.stop();
+    this.loaded = this.next = null;
+    this.loading = '';
+  }
+  resume(): void {
+    this.suspended = false;
+    this.engine.listen((e) => this.heard(e));
+    if (this.state.version > 0) this.follow(true);
   }
 
   /** The time the state is measured in. */
@@ -110,6 +126,7 @@ export class Controller {
   private follow(moved: boolean): void {
     const s = this.state;
     this.seen = s.version;
+    if (this.suspended) return;
     this.engine.setVolume(s.volume / 100);
     const item = this.current;
     if (!this.here || !item) {
@@ -147,7 +164,7 @@ export class Controller {
     this.loading = qid;
     this.buffering = true;
     const source = this.next?.qid === qid ? this.next : await this.host.source(qid, ref).catch(() => null);
-    if (this.loading !== qid || this.state.current !== qid || !this.here) return;
+    if (this.suspended || this.loading !== qid || this.state.current !== qid || !this.here) return;
     this.loading = '';
     if (!source) {
       this.broken(ref, 'unavailable');

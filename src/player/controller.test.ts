@@ -182,3 +182,20 @@ test('the local rules behave as the server does', () => {
   expect(run(s, { op: 'next' }).current).not.toBe(same);
   expect(positionAt(run(s, { op: 'seek', position_ms: 5000 }), T + 1000)).toBe(6000);
 });
+
+test('a suspended player leaves the engine alone and comes back where it should be', async () => {
+  const t = setup();
+  t.live.online = true;
+  t.server({ queue: queue('a', 'b'), current: 's0', playing: true, device_id: 'phone', at: new Date(T).toISOString(), moved: 1 });
+  await t.settle();
+  t.c.suspend();
+  expect(t.engine.source).toBeNull();
+  t.server({ current: 's1', moved: 2 });
+  await t.settle();
+  expect(t.engine.source).toBeNull();
+  t.time.now += 30_000;
+  t.c.resume();
+  await t.settle();
+  expect(t.engine).toMatchObject({ playing: true, position: 30_000 });
+  expect(t.engine.source?.ref).toBe('b');
+});
