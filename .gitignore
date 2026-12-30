@@ -1,0 +1,14 @@
+node_modules/
+.expo/
+/android/
+/ios/
+/rust/target/
+/rust/desktop/dist/
+/rust/desktop/gen/
+/dist/
+expo-env.d.ts
+*.keystore
+*.jks
+*.p8
+*.p12
+.env*
