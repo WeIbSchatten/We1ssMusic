@@ -1,0 +1,38 @@
+[package]
+name = "we1ssmusic"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "We1ssMusic for Windows, macOS and Linux"
+
+[features]
+# Serves the built screens from the program itself.
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[dependencies]
+audio.workspace = true
+dirs = "6"
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2", "stream"] }
+serde.workspace = true
+serde_json.workspace = true
+souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+tokio.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["async-secret-service", "tokio", "crypto-rust"] }
+
+[build-dependencies]
+tauri-build = "2"
+
+[lints]
+workspace = true

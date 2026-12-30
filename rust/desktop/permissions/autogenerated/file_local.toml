@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-file-local"
+description = "Enables the file_local command without any pre-configured scope."
+commands.allow = ["file_local"]
+
+[[permission]]
+identifier = "deny-file-local"
+description = "Denies the file_local command without any pre-configured scope."
+commands.deny = ["file_local"]

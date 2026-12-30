@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { createContext, type ReactElement, type ReactNode, use, useState } from 'react';
-import { FlatList, Linking, Platform, Pressable, Share, View } from 'react-native';
+import { FlatList, Platform, Pressable, Share, View } from 'react-native';
 
 import { Cover } from '@/components/Cover';
 import { Icon } from '@/components/icons';
@@ -8,6 +8,7 @@ import { useLook, useWide } from '@/components/look';
 import { Button, Field, IconButton, MenuItem, Sheet, T } from '@/components/ui';
 import type { TrackFields } from '@/data/types';
 import { time } from '@/lib/format';
+import { openPage } from '@/lib/open';
 import { useApp } from '@/services/hooks';
 
 export interface Row { key: string; ref: string; title?: string; artist?: string; note?: string; menu?: { label: string; onPress: () => void } }
@@ -96,7 +97,7 @@ function MenuSheet({ row, onClose }: { row: Row; onClose: () => void }) {
         {app.mayDownload(row.ref) && canPlay ? <MenuItem icon="download" on={app.downloads.pins.has(pin)} label={app.t(app.downloads.pins.has(pin) ? 'removeDownload' : 'download')} onPress={then(() => void app.downloads.setPin(pin, !app.downloads.pins.has(pin)))} /> : null}
         {track?.artist ? <MenuItem icon="people" label={app.t('goToArtist')} onPress={then(() => goToArtist(track.artist_ref, track.artist))} /> : null}
         {file?.album ? <MenuItem icon="file" label={app.t('goToAlbum')} onPress={then(() => router.push({ pathname: '/album', params: { artist: file.album_artist || file.artist, album: file.album } }))} /> : null}
-        {track?.link ? <MenuItem icon="link" label={app.t('source')} onPress={then(() => void Linking.openURL(track.link!))} /> : null}
+        {track?.link ? <MenuItem icon="link" label={app.t('source')} onPress={then(() => void openPage(track.link!))} /> : null}
         {file ? <MenuItem icon="edit" label={app.t('editTrack')} onPress={() => setPage('edit')} /> : null}
         {row.ref.startsWith('artist:') ? <MenuItem icon="flag" label={app.t('complain')} onPress={() => setPage('report')} /> : null}
         {file?.state === 'failed' ? <MenuItem icon="repeat" label={app.t('retry')} onPress={then(() => void app.act(() => app.api.call('POST', `/v1/tracks/${file.id}/retry`)))} /> : null}

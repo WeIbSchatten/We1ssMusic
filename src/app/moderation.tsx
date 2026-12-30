@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useLook } from '@/components/look';
 import { Page } from '@/components/Shell';
 import { Button, Empty, Field, T } from '@/components/ui';
+import { openPage } from '@/lib/open';
 import { useApp } from '@/services/hooks';
 
 interface Queue {
@@ -59,7 +60,7 @@ export default function Moderation() {
         <View key={r.id} style={card}>
           <T kind="strong">{r.artist} — {r.title}</T>
           <T kind="small" color="muted">{r.genre}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{r.files.map((f) => <Button key={f.id} icon="play" label={f.title} onPress={() => void Linking.openURL(f.url)} />)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{r.files.map((f) => <Button key={f.id} icon="play" label={f.title} onPress={() => void openPage(f.url)} />)}</View>
           {answers('release', r.id)}
         </View>
       ))}

@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { CollectionTop } from '@/components/Collection';
 import { useLook } from '@/components/look';
 import { TrackList } from '@/components/tracks';
 import { Empty, IconButton } from '@/components/ui';
 import type { Artist } from '@/data/types';
+import { openPage } from '@/lib/open';
 import { useApp } from '@/services/hooks';
 
 export default function ArtistScreen() {
@@ -28,7 +29,7 @@ export default function ArtistScreen() {
   return (
     <TrackList rows={refs.map((r) => ({ key: r, ref: r }))} header={
       <CollectionTop round title={artist.name} note={artist.bio?.slice(0, 280)} seed={artist.name} cover={refs[0]} refs={refs}>
-        {artist.link ? <IconButton name="link" size={22} label={app.t('source')} onPress={() => void Linking.openURL(artist.link!)} /> : null}
+        {artist.link ? <IconButton name="link" size={22} label={app.t('source')} onPress={() => void openPage(artist.link!)} /> : null}
       </CollectionTop>} />
   );
 }

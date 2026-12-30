@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The only window: its own commands and the events it listens to.",
+  "local": true,
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-audio-load",
+    "allow-audio-prepare",
+    "allow-audio-play",
+    "allow-audio-pause",
+    "allow-audio-seek",
+    "allow-audio-volume",
+    "allow-audio-stop",
+    "allow-secret-load",
+    "allow-secret-save",
+    "allow-file-download",
+    "allow-file-local",
+    "allow-file-remove",
+    "allow-file-clear",
+    "allow-open-url"
+  ]
+}
