@@ -55,7 +55,7 @@ jobs:
       - name: See whether Macs are needed
         id: mac
         run: |
-          files='^(rust/|scripts/(build-macos|testflight)|app\.json|package(-lock)?\.json|modules/|plugins/|\.github/workflows/build\.yml|src/.*\.(ts|tsx)$)'
+          files='^(rust/|scripts/(build-macos|testflight|smoke-update|fake-release)|app\.json|package(-lock)?\.json|modules/|plugins/|\.github/workflows/build\.yml|src/.*\.(ts|tsx)$)'
           if git diff --name-only HEAD~1 2> /dev/null | grep -qE "$files"; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
 
   android:
