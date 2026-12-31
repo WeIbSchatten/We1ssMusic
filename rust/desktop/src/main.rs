@@ -83,6 +83,11 @@ fn open_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://") && !url.starts_with("http://127.0.0.1:") {
         return Err("only https".into());
     }
+    // A test run plays the browser itself.
+    if tracing() {
+        eprintln!("open: {url}");
+        return Ok(());
+    }
     #[cfg(target_os = "windows")]
     let mut command = {
         // Not through cmd, which would read & and other signs of the address as its own.

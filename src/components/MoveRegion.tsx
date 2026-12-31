@@ -65,7 +65,7 @@ export function MoveRegion() {
       )}
       <Sheet open={confirm !== null} title={app.t('moveTo', { region: name(peer) })} onClose={() => setConfirm(null)}>
         <T color="muted">{app.t('moveText')}</T>
-        <Field label={app.t('moveConfirm')} value={confirm ?? ''} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} inputMode="email" placeholder={app.me?.email} />
+        <Field label={app.t('moveConfirm')} value={confirm ?? ''} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} inputMode="email" />
         <Button kind="main" busy={busy} disabled={confirm?.trim().toLowerCase() !== app.me?.email} label={app.t('moveRegion')} onPress={start} />
       </Sheet>
     </Group>
