@@ -309,15 +309,7 @@ jobs:
         run: scripts/xcode.sh iphonesimulator simulator.log
       - name: Open it in the simulator
         if: ${{ !inputs.testflight }}
-        run: |
-          app="$(ls -d build/Build/Products/Release-iphonesimulator/*.app)"
-          device="$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][-1].udid')"
-          xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" "$app"
-          xcrun simctl launch "$device" com.we1bschatten.we1ssmusic
-          sleep 25
-          mkdir -p screen && xcrun simctl io "$device" screenshot screen/ios.png
-          xcrun simctl spawn "$device" launchctl list | grep com.we1bschatten.we1ssmusic
+        run: scripts/smoke-ios.sh
       - name: Build for iPhones
         if: ${{ !inputs.testflight }}
         run: |
