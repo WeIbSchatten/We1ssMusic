@@ -8,11 +8,6 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#070b14",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#070b14"
-    },
     "ios": {
       "bundleIdentifier": "com.we1bschatten.we1ssmusic",
       "supportsTablet": true,
@@ -42,6 +37,19 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#f4f7fd",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#070b14"
+          }
+        }
+      ],
       "expo-apple-authentication",
       "expo-sqlite",
       "expo-secure-store",
@@ -73,7 +81,9 @@
       ],
       "expo-image",
       "expo-localization",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-font",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true
