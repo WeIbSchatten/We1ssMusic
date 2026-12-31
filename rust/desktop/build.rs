@@ -15,6 +15,7 @@ const COMMANDS: &[&str] = &[
     "file_clear",
     "open_url",
     "trace",
+    "auth_listen",
 ];
 
 fn main() {

@@ -23,6 +23,7 @@
     "allow-file-remove",
     "allow-file-clear",
     "allow-open-url",
-    "allow-trace"
+    "allow-trace",
+    "allow-auth-listen"
   ]
 }

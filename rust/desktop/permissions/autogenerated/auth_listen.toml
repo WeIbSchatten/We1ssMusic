@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auth-listen"
+description = "Enables the auth_listen command without any pre-configured scope."
+commands.allow = ["auth_listen"]
+
+[[permission]]
+identifier = "deny-auth-listen"
+description = "Denies the auth_listen command without any pre-configured scope."
+commands.deny = ["auth_listen"]

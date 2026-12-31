@@ -8,10 +8,13 @@ import { Button, Chips, Field, T } from '@/components/ui';
 import { ApiError } from '@/data/api';
 import type { Region, Session } from '@/data/types';
 import { app, deviceName } from '@/services/app';
+import { type Provider, type WebTicket, canUseBrowser, signInWithBrowser } from '@/services/browser';
 import { SERVERS } from '@/services/config';
 import { useApp } from '@/services/hooks';
 
 const platform = () => (Platform.OS === 'web' ? ({ Windows: 'windows', Mac: 'macos', Linux: 'linux' }[deviceName()] ?? 'web') : Platform.OS);
+/** What Apple or Google has said, kept while the person is asked for an invite. */
+type Proof = WebTicket | { provider: Provider; token: string; name: string };
 type Step = 'email' | 'code' | 'invite' | 'elsewhere';
 
 export function SignIn({ region: guess }: { region: Region }) {
@@ -25,13 +28,19 @@ export function SignIn({ region: guess }: { region: Region }) {
   const [invite, setInvite] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [giveUp, setGiveUp] = useState<{ now: () => void } | null>(null); // while the browser is open
   const [providers, setProviders] = useState<string[]>([]);
-  const [apple, setApple] = useState<{ token: string; name: string } | null>(null);
+  const [web, setWeb] = useState<Provider[]>([]);
+  const [proof, setProof] = useState<Proof | null>(null);
 
   useEffect(() => {
     let on = true;
     app.api.base = SERVERS[region];
-    app.api.raw<{ providers: string[] }>('GET', '/v1/region').then((r) => on && setProviders(r.providers), () => {});
+    app.api.raw<{ providers: string[]; web?: Provider[] }>('GET', '/v1/region').then((r) => {
+      if (!on) return;
+      setProviders(r.providers);
+      setWeb(canUseBrowser ? (r.web ?? []) : []);
+    }, () => {});
     return () => { on = false; };
   }, [region]);
 
@@ -44,6 +53,8 @@ export function SignIn({ region: guess }: { region: Region }) {
       const known = e instanceof ApiError ? e : new ApiError('general', 0);
       if (known.code === 'invite_required') setStep('invite');
       else if (known.code === 'account_elsewhere') setStep('elsewhere');
+      else if (known.code === 'moving') setError(app.t('eMoving'));
+      else if (known.code === 'token_invalid') setError(app.t('eWeb'));
       else setError(app.t(({ code_invalid: 'eCode', invite_invalid: 'eInvite', too_many_requests: 'eMany', email_invalid: 'eEmail', blocked: 'eBlocked', offline: 'eOffline', unavailable: 'eOffline' } as const)[known.code as 'offline'] ?? 'eGeneral'));
     } finally {
       setBusy(false);
@@ -52,22 +63,30 @@ export function SignIn({ region: guess }: { region: Region }) {
   const send = () => run(async () => {
     await app.api.raw('POST', '/v1/auth/code', { email, lang: app.lang });
     setCode('');
+    setProof(null);
     setStep('code');
   });
-  const enter = (anyway = false, token = apple) => run(async () => {
+  const enter = (anyway = false, known = proof) => run(async () => {
     const more = { invite, lang: app.lang, create_anyway: anyway, device: { name: deviceName(), platform: platform() } };
-    const session = token
-      ? await app.api.raw<Session>('POST', '/v1/auth/provider', { provider: 'apple', token: token.token, name: token.name, ...more })
+    const session = known
+      ? await app.api.raw<Session>('POST', '/v1/auth/provider', { ...known, ...more })
       : await app.api.raw<Session>('POST', '/v1/auth/verify', { email, code, ...more });
     await app.enter(session);
   });
   const withApple = () => run(async () => {
     const r = await AppleAuthentication.signInAsync({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL, AppleAuthentication.AppleAuthenticationScope.FULL_NAME] }).catch(() => null);
     if (!r?.identityToken) return;
-    const token = { token: r.identityToken, name: [r.fullName?.givenName, r.fullName?.familyName].filter(Boolean).join(' ') };
-    setApple(token);
+    const token: Proof = { provider: 'apple', token: r.identityToken, name: [r.fullName?.givenName, r.fullName?.familyName].filter(Boolean).join(' ') };
+    setProof(token);
     await enter(false, token);
   });
+  const inBrowser = (provider: Provider) => run(async () => {
+    const ticket = await signInWithBrowser(app.api, provider, (now) => setGiveUp({ now })).finally(() => setGiveUp(null));
+    if (!ticket) return;
+    setProof(ticket);
+    await enter(false, ticket);
+  });
+  const appleHere = Platform.OS === 'ios' && providers.includes('apple');
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.background }}>
@@ -86,7 +105,17 @@ export function SignIn({ region: guess }: { region: Region }) {
                 <T kind="small" color="muted">{app.t('regionHint')}</T>
               </View>
               <Button kind="main" busy={busy} disabled={!email.trim()} label={app.t('continue')} onPress={() => void send()} />
-              {Platform.OS === 'ios' && providers.includes('apple') ? <Button label={app.t('withApple')} onPress={() => void withApple()} /> : null}
+              {giveUp ? (
+                <>
+                  <T color="muted">{app.t('webWait')}</T>
+                  <Button label={app.t('cancel')} onPress={giveUp.now} />
+                </>
+              ) : (
+                <>
+                  {appleHere || web.includes('apple') ? <Button label={app.t('withApple')} onPress={() => void (appleHere ? withApple() : inBrowser('apple'))} /> : null}
+                  {web.includes('google') ? <Button label={app.t('withGoogle')} onPress={() => void inBrowser('google')} /> : null}
+                </>
+              )}
             </>
           ) : step === 'code' ? (
             <>

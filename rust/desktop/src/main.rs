@@ -1,6 +1,7 @@
 //! We1ssMusic for computers: the app's screens in a Tauri window, the sound from the `audio` crate.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod auth;
 mod files;
 mod media;
 mod secrets;
@@ -77,7 +78,8 @@ fn trace(text: &str) {
 /// Opens a page of a source in the browser. Only web addresses: anything else could start a program.
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://") {
+    // This computer itself is allowed for the development server.
+    if !url.starts_with("https://") && !url.starts_with("http://127.0.0.1:") {
         return Err("only https".into());
     }
     #[cfg(target_os = "windows")]
@@ -114,6 +116,7 @@ fn setup(handle: &AppHandle) -> Result<(), Box<dyn Error>> {
     let dir = data_dir()?;
     handle.manage(files::Folder::new(dir.join("music"))?);
     handle.manage(secrets::Place(dir.join("session")));
+    handle.manage(auth::Waiting::default());
     let window = open_window(handle, &dir)?;
     step("window");
     media::start(&window);
@@ -211,6 +214,7 @@ fn main() {
             audio_stop,
             open_url,
             trace,
+            auth::auth_listen,
             secrets::secret_load,
             secrets::secret_save,
             files::file_download,
