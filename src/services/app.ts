@@ -9,7 +9,8 @@ import { entryKey } from '@/data/state';
 import type { Change, Entry, FileTrack, Region, Session, Track, User } from '@/data/types';
 import { newId } from '@/lib/ids';
 import { type Key, type Lang, errorKey, translate } from '@/lib/i18n';
-import { inTauri } from '@/lib/desktop';
+import { inTauri, invoke, listen } from '@/lib/desktop';
+import { openPage } from '@/lib/open';
 import { spread } from '@/lib/position';
 import { Controller, type Played } from '@/player/controller';
 import { makeEngine } from '@/player/engine';
@@ -26,6 +27,8 @@ export interface Me extends User { used_bytes: number; moderator: boolean }
 export interface DriftSettings { mood: string; activity: string; novelty: number; sources: string[]; like?: string }
 export interface Pick extends Track { reason: { code: string; text?: string } }
 export interface Server { peer: Region | ''; providers: string[]; web?: string[]; push?: string[] }
+/** A new version of the program on a computer. "page": this copy cannot replace itself. */
+export interface Update { phase: 'none' | 'loading' | 'ready' | 'page'; version: string; page: string }
 export interface Notice { id: number; text: string; bad: boolean }
 
 const FILE_RULES = { offline: true, analyse: true, store: true, attribution: false };
@@ -53,6 +56,7 @@ class App {
   downloads!: Downloads;
   notices: Notice[] = [];
   drift: (DriftSettings & { on: boolean }) | null = null;
+  update: Update | null = null;
   /** What the server of the account can do. */
   server: Server = { peer: '', providers: [] };
   /** Why the wave chose a track, by ref. */
@@ -123,6 +127,7 @@ class App {
   async start(lang: Lang): Promise<void> {
     this.lang = lang;
     this.db = await openDb();
+    if (inTauri) void this.followUpdates();
     const session = await this.api.restore().catch(() => null);
     this.api.onSignedOut = () => void this.leave(false);
     this.api.onMoved = this.moved;
@@ -134,6 +139,30 @@ class App {
     if (session) await this.begin(session);
     else this.phase = 'out';
     this.tell();
+  }
+
+  private async followUpdates(): Promise<void> {
+    const take = (u: Update) => {
+      this.update = u.phase === 'none' ? null : u;
+      this.tell();
+    };
+    await listen<Update>('update', take);
+    take(await invoke<Update>('update_status'));
+  }
+  /** Looks for a new version now; says so when there is none. */
+  async checkUpdate(): Promise<void> {
+    const found = await invoke<Update>('update_check').catch(() => {
+      throw new ApiError('offline', 0);
+    });
+    if (found.phase === 'none') this.say(this.t('updateNone'));
+  }
+  async installUpdate(): Promise<void> {
+    if (this.update?.phase === 'page') return openPage(this.update.page);
+    await invoke('update_install').catch((e: unknown) => {
+      console.warn('update', e);
+      if (this.update) this.update = { ...this.update, phase: 'page' }; // the button leads to the page now
+      throw new ApiError('update_failed', 0);
+    });
   }
 
   async enter(session: Session): Promise<void> {

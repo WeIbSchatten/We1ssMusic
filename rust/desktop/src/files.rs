@@ -33,7 +33,7 @@ impl Folder {
     }
 }
 
-async fn fetch(http: &reqwest::Client, url: &str, part: &Path) -> Result<u64, Box<dyn std::error::Error + Send + Sync>> {
+pub async fn fetch(http: &reqwest::Client, url: &str, part: &Path) -> Result<u64, Box<dyn std::error::Error + Send + Sync>> {
     let answer = http.get(url).send().await?.error_for_status()?;
     let expected = answer.content_length();
     let mut file = tokio::fs::File::create(part).await?;

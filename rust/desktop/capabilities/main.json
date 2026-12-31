@@ -24,6 +24,9 @@
     "allow-file-clear",
     "allow-open-url",
     "allow-trace",
-    "allow-auth-listen"
+    "allow-auth-listen",
+    "allow-update-status",
+    "allow-update-check",
+    "allow-update-install"
   ]
 }

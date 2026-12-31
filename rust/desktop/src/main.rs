@@ -5,6 +5,7 @@ mod auth;
 mod files;
 mod media;
 mod secrets;
+mod update;
 
 use std::error::Error;
 use std::path::PathBuf;
@@ -117,6 +118,7 @@ fn setup(handle: &AppHandle) -> Result<(), Box<dyn Error>> {
     handle.manage(files::Folder::new(dir.join("music"))?);
     handle.manage(secrets::Place(dir.join("session")));
     handle.manage(auth::Waiting::default());
+    handle.manage(update::Updates::new(dir.join("updates"))?);
     let window = open_window(handle, &dir)?;
     step("window");
     media::start(&window);
@@ -131,6 +133,7 @@ fn setup(handle: &AppHandle) -> Result<(), Box<dyn Error>> {
     handle.manage(engine);
     step("sound");
     let in_tray = tray(handle).is_ok();
+    update::start(handle);
     step(if in_tray { "tray" } else { "no tray" });
     // The close button leaves the music playing in the tray. Without a tray nothing could bring the window back.
     let hidden = window.clone();
@@ -215,6 +218,9 @@ fn main() {
             open_url,
             trace,
             auth::auth_listen,
+            update::update_status,
+            update::update_check,
+            update::update_install,
             secrets::secret_load,
             secrets::secret_save,
             files::file_download,

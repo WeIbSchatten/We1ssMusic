@@ -6,10 +6,12 @@ import { View } from 'react-native';
 import { Group } from '@/components/Group';
 import { useLook, useWide } from '@/components/look';
 import { MoveRegion } from '@/components/MoveRegion';
+import { UpdateGroup } from '@/components/Update';
 import { Page } from '@/components/Shell';
 import { Button, Chips, Field, IconButton, MenuItem, Sheet, T, Toggle } from '@/components/ui';
 import { size } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
+import { isDesktop } from '@/services/app';
 import { files } from '@/services/files';
 import type { Device } from '@/data/types';
 import { useApp } from '@/services/hooks';
@@ -84,6 +86,7 @@ export default function Settings() {
           <Button label={app.t('signOut')} onPress={() => setLeaving(true)} />
           <Button kind="danger" label={app.t('deleteAccount')} onPress={() => setConfirm('')} />
         </View>
+        {isDesktop ? <UpdateGroup /> : null}
         <T kind="small" color="muted">{app.t('version', { v: Constants.expoConfig?.version ?? '' })}</T>
       </View>
       <Sheet open={leaving} title={app.t('signOut')} onClose={() => setLeaving(false)}>

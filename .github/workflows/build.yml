@@ -186,7 +186,14 @@ jobs:
           ls -l dist
       - name: Open it on a virtual screen
         if: runner.os == 'Linux'
-        run: scripts/smoke-linux.sh dist/we1ssmusic-*-linux-x64
+        run: |
+          scripts/smoke-linux.sh dist/we1ssmusic-*-linux-x64
+          # The new version differs by its last byte, so it is seen whether the file was really replaced.
+          mkdir -p "$RUNNER_TEMP/program" && cp dist/we1ssmusic-*-linux-x64 "$RUNNER_TEMP/program/we1ssmusic"
+          cp "$RUNNER_TEMP/program/we1ssmusic" "$RUNNER_TEMP/new" && printf x >> "$RUNNER_TEMP/new"
+          Xvfb :98 -screen 0 1280x820x24 & sleep 2
+          DISPLAY=:98 dbus-run-session -- scripts/smoke-update.sh "$RUNNER_TEMP/program/we1ssmusic" "$RUNNER_TEMP/new" linux-x64
+          cmp "$RUNNER_TEMP/program/we1ssmusic" "$RUNNER_TEMP/new"
       - name: Build for Windows
         if: runner.os == 'Windows'
         working-directory: rust
@@ -280,7 +287,10 @@ jobs:
           cp -R /Volumes/we1ssmusic/We1ssMusic.app /Applications/ && hdiutil detach /Volumes/we1ssmusic
           WE1SSMUSIC_DATA="$RUNNER_TEMP/data" /Applications/We1ssMusic.app/Contents/MacOS/we1ssmusic > app.log 2>&1 & pid=$!
           sleep 15; screencapture -x screen/macos.png || true
-          cat app.log; kill -0 $pid
+          cat app.log; kill -0 $pid; kill $pid; sleep 2
+          touch /Applications/We1ssMusic.app/Contents/Resources/old
+          scripts/smoke-update.sh /Applications/We1ssMusic.app/Contents/MacOS/we1ssmusic dist/*.dmg macos-universal.dmg
+          [[ ! -e /Applications/We1ssMusic.app/Contents/Resources/old ]] && codesign --verify --deep --strict /Applications/We1ssMusic.app
       - uses: actions/upload-artifact@v7
         with:
           name: we1ssmusic-macos

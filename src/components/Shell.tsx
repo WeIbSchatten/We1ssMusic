@@ -9,6 +9,7 @@ import { useLook, useWide } from '@/components/look';
 import { CircleRequests, MiniPlayer, NearbyCircle, PlayerBar, QueueList } from '@/components/Player';
 import { IconButton, T } from '@/components/ui';
 import type { Key } from '@/lib/i18n';
+import { UpdateBar } from '@/components/Update';
 import { useApp } from '@/services/hooks';
 
 type Place = '/' | '/search' | '/library' | '/circle' | '/settings';
@@ -86,6 +87,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return (
       <View style={{ flex: 1, backgroundColor: c.background }}>
         <View role="main" style={{ flex: 1 }}>{children}</View>
+        <UpdateBar />
         <NearbyCircle />
         <CircleRequests />
         <MiniPlayer />
@@ -99,6 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Side />
         <View role="main" style={{ flex: 1, minWidth: 0 }}>
           {children}
+          <UpdateBar />
           <CircleRequests />
         </View>
         {queue ? (

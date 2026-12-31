@@ -16,6 +16,9 @@ const COMMANDS: &[&str] = &[
     "open_url",
     "trace",
     "auth_listen",
+    "update_status",
+    "update_check",
+    "update_install",
 ];
 
 fn main() {
