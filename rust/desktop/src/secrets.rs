@@ -8,6 +8,12 @@ const SERVICE: &str = "com.we1bschatten.we1ssmusic";
 
 pub struct Place(pub PathBuf);
 
+/// Works on a thread of its own. On Linux the store is asked through D-Bus in a way that must not happen on
+/// the threads of the async runtime; there it panicked, and the window waited for the answer for ever.
+fn apart<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    std::thread::spawn(work).join().ok()
+}
+
 /// A test run keeps its own keys, apart from those of the installed app.
 fn entry() -> keyring::Result<keyring::Entry> {
     keyring::Entry::new(SERVICE, if std::env::var_os("WE1SSMUSIC_DATA").is_some() { "test" } else { "session" })
@@ -15,17 +21,21 @@ fn entry() -> keyring::Result<keyring::Entry> {
 
 #[tauri::command(async)]
 pub fn secret_load(place: State<'_, Place>) -> Option<String> {
-    entry().and_then(|e| e.get_password()).ok().or_else(|| std::fs::read_to_string(&place.0).ok())
+    let kept = apart(|| entry().and_then(|e| e.get_password()).ok()).flatten();
+    kept.or_else(|| std::fs::read_to_string(&place.0).ok())
 }
 
 #[tauri::command(async)]
 pub fn secret_save(place: State<'_, Place>, text: Option<String>) -> Result<(), String> {
     let Some(text) = text else {
-        let _ = entry().and_then(|e| e.delete_credential());
+        apart(|| entry().and_then(|e| e.delete_credential()));
         let _ = std::fs::remove_file(&place.0);
         return Ok(());
     };
-    if entry().and_then(|e| e.set_password(&text)).is_ok() {
+    let copy = text.clone();
+    // Read back: a store that takes the keys and loses them would sign the person out at the next start.
+    let kept = apart(move || entry().is_ok_and(|e| e.set_password(&copy).is_ok() && e.get_password().is_ok_and(|back| back == copy)));
+    if kept == Some(true) {
         let _ = std::fs::remove_file(&place.0);
         return Ok(());
     }
