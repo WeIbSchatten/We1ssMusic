@@ -1,4 +1,4 @@
-import type { Session } from '@/data/types';
+import type { Region, Session } from '@/data/types';
 
 export class ApiError extends Error {
   constructor(readonly code: string, readonly status: number, readonly details: Record<string, unknown> = {}) {
@@ -6,6 +6,8 @@ export class ApiError extends Error {
   }
 }
 export const OFFLINE = 'offline';
+/** The server cannot be asked right now, and asking later helps. */
+export const isAway = (e: unknown): boolean => e instanceof ApiError && [OFFLINE, 'unavailable', 'moving'].includes(e.code);
 
 export interface Keys { load(): Promise<Session | null>; save(session: Session | null): Promise<void> }
 
@@ -13,6 +15,8 @@ export interface Keys { load(): Promise<Session | null>; save(session: Session |
 export class Api {
   session: Session | null = null;
   onSignedOut: () => void = () => {};
+  /** The account lives in another region now; answers with the address of its server. */
+  onMoved: (region: Region) => string | undefined = () => undefined;
   private renewing: Promise<string> | null = null;
 
   constructor(public base: string, private keys: Keys, private http: typeof fetch = (...a) => fetch(...a)) {}
@@ -42,7 +46,11 @@ export class Api {
   private renew(): Promise<string> {
     this.renewing ??= (async () => {
       try {
-        const next = await this.raw<Session>('POST', '/v1/auth/refresh', { refresh: this.session!.refresh });
+        const ask = () => this.raw<Session>('POST', '/v1/auth/refresh', { refresh: this.session!.refresh });
+        const next = await ask().catch(async (e: unknown) => {
+          if (await this.follow(e)) return ask();
+          throw e;
+        });
         await this.enter(next);
         return next.access;
       } catch (e) {
@@ -59,10 +67,28 @@ export class Api {
     return this.renewing;
   }
 
+  /** Goes after an account that has moved. The keys stay the same. */
+  private async follow(e: unknown): Promise<boolean> {
+    if (!(e instanceof ApiError) || e.code !== 'moved' || !this.session) return false;
+    const region = e.details.region as Region;
+    if (this.session.user.region === region) return true; // another request has already led us there
+    const base = this.onMoved(region);
+    if (!base) return false;
+    this.base = base;
+    await this.enter({ ...this.session, user: { ...this.session.user, region } });
+    return true;
+  }
+
   async call<T = void>(method: string, path: string, body?: unknown): Promise<T> {
-    const key = await this.access();
+    let key = await this.access();
     try {
-      return await this.raw<T>(method, path, body, key);
+      try {
+        return await this.raw<T>(method, path, body, key);
+      } catch (e) {
+        if (!(await this.follow(e))) throw e;
+        key = await this.access();
+        return await this.raw<T>(method, path, body, key);
+      }
     } catch (e) {
       if (!(e instanceof ApiError) || e.status !== 401 || !this.session) throw e;
       return this.raw<T>(method, path, body, this.session.access === key ? await this.renew() : this.session.access);

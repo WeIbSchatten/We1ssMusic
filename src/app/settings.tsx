@@ -1,9 +1,11 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { Group } from '@/components/Group';
 import { useLook, useWide } from '@/components/look';
+import { MoveRegion } from '@/components/MoveRegion';
 import { Page } from '@/components/Shell';
 import { Button, Chips, Field, IconButton, MenuItem, Sheet, T, Toggle } from '@/components/ui';
 import { size } from '@/lib/format';
@@ -12,16 +14,6 @@ import { files } from '@/services/files';
 import { useApp } from '@/services/hooks';
 
 interface Device { id: string; name: string; platform: string; current: boolean; last_seen_at: string }
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const { c, radius } = useLook();
-  return (
-    <View style={{ gap: 10 }}>
-      <T kind="heading">{title}</T>
-      <View style={{ padding: 18, gap: 12, borderRadius: radius + 4, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>{children}</View>
-    </View>
-  );
-}
 
 export default function Settings() {
   const app = useApp();
@@ -49,6 +41,7 @@ export default function Settings() {
           <T kind="label" color="muted">{app.t('language')}</T>
           <Chips options={[{ id: 'ru', label: 'Русский' }, { id: 'en', label: 'English' }]} value={app.lang} onChange={(lang: Lang) => { app.speak(lang); patch({ lang }); }} />
         </Group>
+        <MoveRegion />
         <Group title={app.t('theme')}>
           <MenuItem icon="brush" label={app.t('themes')} onPress={() => router.push('/themes')} />
         </Group>

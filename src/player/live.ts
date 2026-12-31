@@ -29,6 +29,8 @@ export class Live {
   onRev: (rev: number) => void = () => {};
   onPass: (pass: string) => void = () => {};
   onOver: (reason: string) => void = () => {};
+  /** This server no longer has the account. */
+  onLost: () => void = () => {};
 
   private ws: WebSocket | null = null;
   private asked = new Map<string, { resolve: (m: { found?: unknown[] }) => void; reject: (e: Error) => void }>();
@@ -39,7 +41,7 @@ export class Live {
   private bestTrip = Infinity;
   private closed = true;
 
-  constructor(private url: string, private hello: () => Promise<Hello>) {}
+  constructor(private url: () => string, private hello: () => Promise<Hello>) {}
 
   open(): void {
     this.closed = false;
@@ -98,7 +100,7 @@ export class Live {
       return;
     }
     if (this.closed || this.ws) return;
-    const ws = new WebSocket(this.url);
+    const ws = new WebSocket(this.url());
     this.ws = ws;
     const timeout = setTimeout(() => ws.close(), 15_000);
     ws.onopen = () => {
@@ -176,8 +178,9 @@ export class Live {
       }
       case 'ended':
       case 'refused':
-        if (m.type === 'refused' && m.error === 'unauthorized') {
-          this.ws?.close(); // the key has just expired: the next try brings a new one
+        if (m.type === 'refused' && ['unauthorized', 'moving', 'moved'].includes(m.error)) {
+          this.ws?.close(); // the next try brings a new key, or goes to the region the account has moved to
+          if (m.error === 'moved') this.onLost();
           break;
         }
         this.close();

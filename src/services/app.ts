@@ -1,7 +1,7 @@
 import { nearby } from 'nearby';
 import { AppState, Platform } from 'react-native';
 
-import { Api, ApiError } from '@/data/api';
+import { Api, ApiError, isAway } from '@/data/api';
 import { openDb } from '@/data/db';
 import type { Db } from '@/data/db.types';
 import { Library } from '@/data/library';
@@ -24,6 +24,7 @@ import { Uploads } from '@/services/upload';
 export interface Me extends User { used_bytes: number; moderator: boolean }
 export interface DriftSettings { mood: string; activity: string; novelty: number; sources: string[]; like?: string }
 export interface Pick extends Track { reason: { code: string; text?: string } }
+export interface Server { peer: Region | ''; providers: string[]; web?: string[]; push?: string[] }
 export interface Notice { id: number; text: string; bad: boolean }
 
 const FILE_RULES = { offline: true, analyse: true, store: true, attribution: false };
@@ -51,6 +52,8 @@ class App {
   downloads!: Downloads;
   notices: Notice[] = [];
   drift: (DriftSettings & { on: boolean }) | null = null;
+  /** What the server of the account can do. */
+  server: Server = { peer: '', providers: [] };
   /** Why the wave chose a track, by ref. */
   reasons = new Map<string, Pick['reason']>();
 
@@ -118,6 +121,7 @@ class App {
     this.db = await openDb();
     const session = await this.api.restore().catch(() => null);
     this.api.onSignedOut = () => void this.leave(false);
+    this.api.onMoved = this.moved;
     nearby.onFound(this.heard);
     if (session) await this.begin(session);
     else this.phase = 'out';
@@ -130,6 +134,21 @@ class App {
     await this.begin(session);
   }
 
+  /** The account has moved while this device was busy or asleep. The library on it stays as it is. */
+  private moved = (region: Region): string => {
+    this.links.clear(); // they lead to the old storage
+    if (this.me) {
+      this.me = { ...this.me, region };
+      void this.db.write([{ table: 'meta', id: 'me', value: this.me }]);
+    }
+    this.say(this.t('moved', { region: this.t(region === 'ru' ? 'regionRu' : 'regionEu') }));
+    setTimeout(() => {
+      this.live?.hurry();
+      void this.refreshMe();
+    }, 0);
+    return SERVERS[region];
+  };
+
   private async begin(session: Session): Promise<void> {
     const { region } = session.user;
     this.api.base = SERVERS[region];
@@ -140,7 +159,7 @@ class App {
     await this.db.write([{ table: 'meta', id: 'owner', value: session.user.id }]);
     this.me = saved.get('owner') === session.user.id && saved.get('me') ? (saved.get('me') as Me) : { ...session.user, used_bytes: 0, moderator: false };
 
-    this.library = new Library(this.db, (body) => this.api.call('POST', '/v1/sync', body), () => newId(region));
+    this.library = new Library(this.db, (body) => this.api.call('POST', '/v1/sync', body), () => newId(this.me?.region ?? region));
     this.library.onRejected = () => this.say(this.t('eGeneral'), true);
     this.library.subscribe(() => {
       this.tell();
@@ -155,10 +174,11 @@ class App {
     this.uploads.onChange = this.tell;
     this.uploads.onDone = () => void this.sync();
 
-    this.live = new Live(socket(this.api.base), async () => ({ access: await this.api.access() }));
+    this.live = new Live(() => socket(this.api.base), async () => ({ access: await this.api.access() }));
     this.live.onRev = (rev) => {
       if (rev > this.library.rev) void this.sync();
     };
+    this.live.onLost = () => void this.sync(); // the answer tells where to go
     this.live.onState = () => {
       this.tuneAir();
       this.tell();
@@ -232,11 +252,15 @@ class App {
       await this.library.sync();
       await this.sendPlays();
     } catch (e) {
-      if (!(e instanceof ApiError) || (e.code !== 'offline' && e.code !== 'unavailable' && e.status !== 401)) console.warn('sync', e);
+      if (!isAway(e) && !(e instanceof ApiError && e.status === 401)) console.warn('sync', e);
     }
   }
 
   async refreshMe(): Promise<void> {
+    void this.api.raw<Server>('GET', '/v1/region').then((server) => {
+      this.server = server;
+      this.tell();
+    }, () => {});
     const me = await this.api.call<Me>('GET', '/v1/me').catch(() => null);
     if (!me) return;
     this.me = me;
@@ -471,7 +495,7 @@ class App {
     try {
       picks = await this.api.call<Pick[]>('POST', '/v1/wave', { ...settings, exclude, limit: 20 });
     } catch (e) {
-      if (!(e instanceof ApiError) || (e.code !== 'offline' && e.code !== 'unavailable')) throw e;
+      if (!isAway(e)) throw e;
       // Without a network the wave is made of what is on the device.
       const saved = [...this.downloads.saved.keys()].filter((r) => !exclude.includes(r));
       return saved.sort(() => Math.random() - 0.5).slice(0, 20);
@@ -506,7 +530,7 @@ class App {
       // The pass of the last host: friends usually drive together more than once.
       return { circle: code, ticket, pass: passes.get('pass') };
     };
-    const live = new Live(socket(SERVERS[regionOfCode(code)]), hello);
+    const live = new Live(() => socket(SERVERS[regionOfCode(code)]), hello);
     live.onState = this.tell;
     live.onOnline = this.tell;
     live.onPass = (pass) => void this.db.write([{ table: 'meta', id: 'pass', value: pass }]);
