@@ -11,9 +11,8 @@ import { Button, Chips, Field, IconButton, MenuItem, Sheet, T, Toggle } from '@/
 import { size } from '@/lib/format';
 import type { Lang } from '@/lib/i18n';
 import { files } from '@/services/files';
+import type { Device } from '@/data/types';
 import { useApp } from '@/services/hooks';
-
-interface Device { id: string; name: string; platform: string; current: boolean; last_seen_at: string }
 
 export default function Settings() {
   const app = useApp();
@@ -69,6 +68,7 @@ export default function Settings() {
           <Button label={app.t('clearHistory')} onPress={() => void app.act(async () => { await app.api.call('DELETE', '/v1/plays'); app.say(app.t('done')); })} />
         </Group>
         <Group title={app.t('signedIn')}>
+          {app.mayWake ? <Toggle label={app.t('wake')} hint={app.t('wakeHint')} value={app.wakeOn} onChange={(on) => void app.act(() => app.setWake(on))} /> : null}
           {devices.map((d) => (
             <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
               <View style={{ flex: 1 }}><T kind="strong">{d.name}</T><T kind="small" color="muted">{d.current ? app.t('thisDevice') : new Date(d.last_seen_at).toLocaleString(app.lang)}</T></View>

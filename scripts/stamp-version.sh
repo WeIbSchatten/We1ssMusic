@@ -12,6 +12,11 @@ app.expo.version = version;
 app.expo.android.versionCode = major * 10000 + minor * 100 + patch;
 // TestFlight takes every build number once.
 app.expo.ios.buildNumber = `${process.env.GITHUB_RUN_NUMBER ?? 1}.${process.env.GITHUB_RUN_ATTEMPT ?? 0}`;
+// Without this file the app is whole, only a sleeping phone cannot be notified.
+if (process.env.GOOGLE_SERVICES_B64) {
+  fs.writeFileSync('google-services.json', Buffer.from(process.env.GOOGLE_SERVICES_B64, 'base64'));
+  app.expo.android.googleServicesFile = './google-services.json';
+}
 fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
 const cargo = fs.readFileSync('rust/Cargo.toml', 'utf8').replace(/^version = ".*"$/m, `version = "${version}"`);
 fs.writeFileSync('rust/Cargo.toml', cargo);

@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/components/icons';
 import { useLook, useWide } from '@/components/look';
 import { goToArtist, useTrackMenu } from '@/components/tracks';
 import { Button, IconButton, MenuItem, Sheet, Slider, T } from '@/components/ui';
+import type { Device } from '@/data/types';
 import { time } from '@/lib/format';
 import type { Key } from '@/lib/i18n';
 import { useApp } from '@/services/hooks';
@@ -64,6 +65,15 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
   const { app, state } = useNow();
   const me = app.api.session?.device_id;
   const list = [...app.live.devices].sort((a, b) => Number(b.id === me) - Number(a.id === me));
+  const [known, setKnown] = useState<Device[]>([]);
+  useEffect(() => {
+    if (open && app.server.push?.length) app.api.call<Device[]>('GET', '/v1/devices').then(setKnown, () => {});
+  }, [app, open]);
+  const asleep = app.live.online ? known.filter((d) => d.can_wake && !list.some((l) => l.id === d.id)) : [];
+  const wake = (d: Device) => void app.act(async () => {
+    await app.api.call('POST', `/v1/devices/${d.id}/wake`);
+    app.say(app.t('wakeSent', { name: d.name }));
+  });
   return (
     <Sheet open={open} title={app.t('devices')} onClose={onClose}>
       <View>
@@ -71,8 +81,9 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
           <MenuItem key={d.id} icon={d.id === state.device_id ? 'volume' : (PLATFORM_ICON[d.platform] ?? 'devices')} on={d.id === state.device_id} label={d.id === me ? `${app.t('thisDevice')} · ${d.name}` : d.name}
             onPress={() => { app.press({ op: 'transfer', device_id: d.id }); onClose(); }} />
         ))}
+        {asleep.map((d) => <MenuItem key={d.id} icon="devices" label={app.t('asleep', { name: d.name })} onPress={() => { wake(d); onClose(); }} />)}
       </View>
-      {list.length < 2 ? <T color="muted">{app.live.online ? app.t('noDevices') : app.t('offlineHint')}</T> : null}
+      {list.length + asleep.length < 2 ? <T color="muted">{app.live.online ? app.t('noDevices') : app.t('offlineHint')}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Volume wide />
       </View>

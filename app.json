@@ -79,6 +79,14 @@
           "recordAudioAndroid": false
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#4a88ff",
+          "defaultChannel": "wake"
+        }
+      ],
       "expo-image",
       "expo-localization",
       "expo-web-browser",

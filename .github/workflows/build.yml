@@ -81,6 +81,8 @@ jobs:
           restore-keys: gradle-
       - run: npm ci
       - run: scripts/stamp-version.sh "$RELEASE"
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_B64 }}
       - run: npx expo prebuild --platform android --no-install --clean
       - name: Build
         working-directory: android

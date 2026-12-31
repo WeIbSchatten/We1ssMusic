@@ -34,5 +34,7 @@ export interface Track {
 export interface SearchResult { source: string; tracks: Track[]; failed: boolean }
 export interface Artist { ref: string; name: string; bio?: string; image?: string; link?: string; tracks: Track[] }
 
+/** A place where the person is signed in. */
+export interface Device { id: string; name: string; platform: string; current: boolean; last_seen_at: string; can_wake?: boolean }
 export interface User { id: string; email: string; name: string; lang: 'ru' | 'en'; region: Region; quota_bytes: number }
 export interface Session { user: User; device_id: string; access: string; access_expires_at: string; refresh: string }

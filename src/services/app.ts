@@ -19,6 +19,7 @@ import { SERVERS, regionOfCode, socket } from '@/services/config';
 import { Downloads } from '@/services/downloads';
 import { files } from '@/services/files';
 import { keys } from '@/services/keys';
+import { push } from '@/services/push';
 import { Uploads } from '@/services/upload';
 
 export interface Me extends User { used_bytes: number; moderator: boolean }
@@ -59,6 +60,9 @@ class App {
 
   /** Whether this phone looks for Circles by Bluetooth, and what it has found. */
   nearbyOn = false;
+  /** Whether this phone may be asked to play while it sleeps. */
+  wakeOn = false;
+  private tapped = false;
   near: { code: string; host: string } | null = null;
   private refused = new Set<string>(); // Circles the person has declined
   private air = '';
@@ -123,6 +127,10 @@ class App {
     this.api.onSignedOut = () => void this.leave(false);
     this.api.onMoved = this.moved;
     nearby.onFound(this.heard);
+    push.onTap(() => {
+      this.tapped = true;
+      this.continueHere();
+    });
     if (session) await this.begin(session);
     else this.phase = 'out';
     this.tell();
@@ -185,11 +193,15 @@ class App {
     };
     this.live.onOnline = (on) => {
       if (on) void this.sync();
+      if (on) setTimeout(() => this.continueHere(), 0); // when the state has settled
       this.tell();
     };
     this.player = this.makePlayer(this.live, () => session.device_id);
     this.phase = 'in';
     this.nearbyOn = nearby.available && !!saved.get('nearby');
+    this.wakeOn = !!push.kind && !!saved.get('wake');
+    // The address changes from time to time.
+    if (this.wakeOn) void this.tellAddress(false).catch(() => {});
     this.tuneAir();
     this.live.open();
     void this.sync();
@@ -269,6 +281,33 @@ class App {
     this.tell();
   }
 
+  /** A tap on "music waits here": takes the music over and goes on with it. */
+  private continueHere(): void {
+    if (!this.tapped || this.phase !== 'in' || !this.live.online || this.guest) return;
+    this.tapped = false;
+    void this.act(async () => {
+      await this.live.command({ op: 'transfer', device_id: this.api.session!.device_id });
+      if (!this.live.playback.playing && this.live.playback.current) await this.player.do({ op: 'play' });
+    });
+  }
+  private async tellAddress(ask: boolean): Promise<boolean> {
+    const address = await push.address(ask, this.t('wakeChannel'));
+    if (!address) return false;
+    await this.api.call('POST', '/v1/push', address);
+    return true;
+  }
+  async setWake(on: boolean): Promise<void> {
+    if (on && !(await this.tellAddress(true))) throw new ApiError('no_push', 0);
+    if (!on) await this.api.call('POST', '/v1/push', { kind: '', token: '' });
+    this.wakeOn = on;
+    await this.db.write([{ table: 'meta', id: 'wake', value: on || null }]);
+    this.tell();
+  }
+  /** Whether both this phone and its server know how. */
+  get mayWake(): boolean {
+    return !!push.kind && !!this.server.push?.includes(push.kind);
+  }
+
   // Bluetooth: the host tells the code of the Circle, everybody else listens while the app is open.
   async setNearby(on: boolean): Promise<void> {
     if (on && !(await nearby.allow())) {
@@ -318,7 +357,7 @@ class App {
   async leave(tellServer = true): Promise<void> {
     if (this.phase !== 'in') return;
     this.phase = 'out';
-    this.nearbyOn = false;
+    this.nearbyOn = this.wakeOn = this.tapped = false;
     this.tuneAir();
     if (this.timer) clearInterval(this.timer);
     this.leaveCircle(false);
