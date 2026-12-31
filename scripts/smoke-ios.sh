@@ -9,9 +9,12 @@ xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b > /dev/null
 xcrun simctl install "$device" "$app"
 # With the console attached the words of the system's loader are seen too: they come before the app's own code.
 xcrun simctl launch --console-pty "$device" "$bundle" > screen/ios-console.log 2>&1 &
+# These machines are slow: the first start took more than a minute. The app's own code writes a line when it runs.
+for _ in $(seq 60); do grep -q "evaluateJavaScript" screen/ios-console.log && break; sleep 4; done
 sleep 25
 xcrun simctl io "$device" screenshot screen/ios.png
-if xcrun simctl spawn "$device" launchctl list | grep "$bundle"; then exit 0; fi
+# A program of the simulator is an ordinary process of the Mac.
+if grep -q "evaluateJavaScript" screen/ios-console.log && pgrep -x We1ssMusic; then echo "it runs"; exit 0; fi
 echo "--- console"
 tail -60 screen/ios-console.log | cut -c1-600
 echo "--- crash report"

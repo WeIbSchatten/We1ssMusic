@@ -63,7 +63,7 @@ export function Field({ label, hint, error, style, ...rest }: TextInputProps & {
       <TextInput
         aria-label={label} placeholderTextColor={c.muted} selectionColor={c.accent} {...rest}
         onFocus={(e) => { setFocus(true); rest.onFocus?.(e); }} onBlur={(e) => { setFocus(false); rest.onBlur?.(e); }}
-        style={[TYPE.body, { color: c.text, backgroundColor: c.surface, borderWidth: 1.5, borderColor: error ? c.danger : focus ? c.accent : c.line, borderRadius: Math.min(radius, 16), paddingHorizontal: 14, minHeight: 48, outlineStyle: 'none' } as unknown as TextStyle, rest.multiline && { minHeight: 96, paddingTop: 12, textAlignVertical: 'top' }, style]}
+        style={[TYPE.body, { color: c.text, backgroundColor: c.surface, borderWidth: 1.5, borderColor: error ? c.danger : focus ? c.accent : c.line, borderRadius: Math.min(radius, 16), paddingHorizontal: 14, minHeight: 48, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : null) } as unknown as TextStyle, rest.multiline && { minHeight: 96, paddingTop: 12, textAlignVertical: 'top' }, style]}
       />
       {error || hint ? <T kind="small" color={error ? 'danger' : 'muted'}>{error ?? hint}</T> : null}
     </View>
